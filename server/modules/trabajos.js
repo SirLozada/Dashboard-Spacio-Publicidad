@@ -24,7 +24,7 @@ const CAMPOS = {
   especificaciones_tecnicas: 'text',
   observaciones_fabricacion: 'text',
 };
-const CAMPOS_FECHA = ['fecha_inicio', 'fecha_cotizacion', 'fecha_entrega'];
+const CAMPOS_FECHA = ['fecha_inicio', 'fecha_cotizacion', 'fecha_entrega', 'creado_en'];
 // Condiciones SQL según los estatus del trabajo (puede tener varios).
 const ABIERTO = (col = 't.estatus') => `NOT ${estatus.sqlContiene(col, config.ESTATUS_CERRADOS)}`;
 const CON_ALERTA = (col = 't.estatus') => `NOT ${estatus.sqlContiene(col, config.ESTATUS_SIN_ALERTA)}`;
@@ -70,12 +70,14 @@ function consultar(q) {
     if (lista.length) where.push(estatus.sqlContiene('t.estatus', lista));
   }
   const campoFecha = CAMPOS_FECHA.includes(q.campo_fecha) ? q.campo_fecha : 'fecha_entrega';
+  // El registro es una marca UTC; comparar sólo el día incluye toda la fecha final.
+  const exprFecha = campoFecha === 'creado_en' ? 'substr(t.creado_en, 1, 10)' : `t.${campoFecha}`;
   if (q.desde) {
-    where.push(`t.${campoFecha} >= ?`);
+    where.push(`${exprFecha} >= ?`);
     params.push(q.desde);
   }
   if (q.hasta) {
-    where.push(`t.${campoFecha} <= ?`);
+    where.push(`${exprFecha} <= ?`);
     params.push(q.hasta);
   }
   if (q.alerta === 'atrasados') {
@@ -120,7 +122,11 @@ function crearTrabajo(datos, pendientes = [], usuarioId = null) {
 
 const router = express.Router();
 
-router.get('/', async (req, res) => res.json(await consultar(req.query)));
+router.get('/', async (req, res) => {
+  const h = hoy();
+  const filas = await consultar(req.query);
+  res.json(filas.map((t) => ({ ...t, seguimiento_fechas: compromisos.seguimientoTrabajo(t, h) })));
+});
 
 router.get('/resumen', async (req, res) => {
   const h = hoy();
@@ -198,6 +204,7 @@ router.get('/exportar', async (req, res) => {
     { header: 'Pendientes', key: 'pendientes', width: 34 },
     { header: 'Observaciones', key: 'observaciones', width: 40 },
     { header: 'Situación', key: 'situacion', width: 12 },
+    { header: 'Fecha de registro (UTC)', key: 'fecha_registro', width: 22 },
   ];
   const aFecha = (iso) => (iso ? new Date(`${iso}T00:00:00Z`) : null);
   for (const t of filas) {
@@ -210,6 +217,7 @@ router.get('/exportar', async (req, res) => {
       ...t,
       numero: `${config.PREFIJO_TRABAJO}${String(t.numero).padStart(4, '0')}`,
       estatus: estatus.etiquetas(t.estatus),
+      fecha_registro: aFecha(t.creado_en?.slice(0, 10)),
       fecha_inicio: aFecha(t.fecha_inicio),
       fecha_cotizacion: aFecha(t.fecha_cotizacion),
       fecha_entrega: aFecha(t.fecha_entrega),
@@ -225,7 +233,7 @@ router.get('/exportar', async (req, res) => {
       fila.getCell('situacion').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
     }
   }
-  for (const key of ['fecha_inicio', 'fecha_cotizacion', 'fecha_entrega']) hoja.getColumn(key).numFmt = 'dd/mm/yyyy';
+  for (const key of ['fecha_inicio', 'fecha_cotizacion', 'fecha_entrega', 'fecha_registro']) hoja.getColumn(key).numFmt = 'dd/mm/yyyy';
   for (const key of ['descripcion', 'pendientes', 'observaciones']) hoja.getColumn(key).alignment = { wrapText: true, vertical: 'top' };
   const encabezado = hoja.getRow(1);
   encabezado.font = { bold: true, color: { argb: 'FFFFFFFF' } };

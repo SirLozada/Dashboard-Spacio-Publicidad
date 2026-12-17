@@ -16,23 +16,37 @@ import {
 
 // ---------- Tabla ----------
 
+function alertaFecha(a) {
+  if (!a) return '';
+  if (a.tipo === 'missing') return '<span class="due missing">Sin definir</span>';
+  if (a.tipo === 'ok') return '<span class="due ok">En plazo</span>';
+  if (a.tipo === 'late') return `<span class="due late">${icon('alert')}${a.dias === -1 ? '1 día de atraso' : `${-a.dias} días de atraso`}</span>`;
+  if (a.tipo === 'soon') return `<span class="due soon">${icon('clock')}${a.dias === 0 ? 'Vence hoy' : a.dias === 1 ? 'Vence mañana' : `En ${a.dias} días`}</span>`;
+  return '';
+}
+
+function fechasTrabajo(t) {
+  const seguimiento = t.seguimiento_fechas || {};
+  const lineas = [['Inicio', 'fecha_inicio'], ['Cotización', 'fecha_cotizacion'], ['Entrega', 'fecha_entrega']];
+  return `<div class="fechas-trabajo">${lineas.map(([label, campo]) => `<div class="fecha-trabajo"><span class="fecha-nombre">${label}</span><span class="fecha-valor">${esc(fecha(t[campo]) || 'Sin definir')}</span>${seguimiento[campo]?.tipo === 'missing' ? '' : alertaFecha(seguimiento[campo])}</div>`).join('')}${seguimiento.reclamo ? '<div class="fecha-reclamo">Reclamo: sin fecha específica de resolución</div>' : ''}</div>`;
+}
+
 export function tablaTrabajos(lista, { compacta = false } = {}) {
   if (!lista.length) return vacio('No hay trabajos que coincidan con los filtros', 'trabajos');
   const filas = lista
     .map((t) => {
       const sit = situacion(t);
       return `<tr data-id="${t.id}" class="${sit || ''}">
-        <td data-label="N°" class="num">${numeroTrabajo(t.numero)}</td>
+        <td data-label="N°" class="num"><span>${numeroTrabajo(t.numero)}${compacta ? '' : `<small class="fecha-registro" title="Fecha de registro (UTC)">Registro: ${esc(fecha(t.creado_en) || 'Sin definir')}</small>`}</span></td>
         <td data-label="Cliente"><strong>${esc(t.cliente)}</strong></td>
+        ${compacta ? '' : `<td data-label="Fechas y cumplimiento">${fechasTrabajo(t)}</td>`}
         <td data-label="Marca">${esc(t.marca)}</td>
         <td data-label="Tienda">${esc(t.tienda)}</td>
         ${compacta ? '' : `<td data-label="Ubicación" class="hide-sm">${esc(t.ubicacion)}</td>`}
         <td data-label="Descripción" class="truncate" title="${esc(t.descripcion)}">${esc(t.descripcion)}</td>
         <td data-label="Estatus" data-stop>${botonEstatus(t)}</td>
         <td data-label="Pendiente" class="truncate" title="${esc(t.proximo_pendiente)}">${t.proximo_pendiente ? `${esc(t.proximo_pendiente)}${t.total_pendientes > 1 ? ` <span class="more">+${t.total_pendientes - 1}</span>` : ''}` : ''}</td>
-        ${compacta ? '' : `<td data-label="Inicio" class="nowrap hide-sm">${fecha(t.fecha_inicio)}</td>`}
-        ${compacta ? '' : `<td data-label="Entrega cotización" class="nowrap hide-sm">${fecha(t.fecha_cotizacion)}</td>`}
-        <td data-label="Entrega" class="nowrap"><span>${fecha(t.fecha_entrega) || '<span class="muted">—</span>'}${etiquetaVencimiento(t)}</span></td>
+        ${compacta ? `<td data-label="Entrega" class="nowrap"><span>${fecha(t.fecha_entrega) || '<span class="muted">—</span>'}${etiquetaVencimiento(t)}</span></td>` : ''}
         <td data-label="Responsable">${esc(t.responsable)}</td>
         ${compacta ? '' : `<td data-label="" class="nowrap">${t.total_adjuntos ? `<span class="clip" title="Archivos adjuntos">${icon('clip')}${t.total_adjuntos}</span>` : ''}</td>`}
         ${esAdmin() ? `<td data-label="" class="col-acciones">${botonPapelera(`data-borrar-trabajo="${t.id}"`, 'Eliminar trabajo')}</td>` : ''}
@@ -41,11 +55,10 @@ export function tablaTrabajos(lista, { compacta = false } = {}) {
     .join('');
   return `<div class="table-wrap"><table class="data responsive">
     <thead><tr>
-      <th>N°</th><th>Cliente</th><th>Marca</th><th>Tienda</th>
+      <th>N°</th><th>Cliente</th>${compacta ? '' : '<th class="sortable" data-sort="entrega">Fechas y cumplimiento</th>'}<th>Marca</th><th>Tienda</th>
       ${compacta ? '' : '<th>Ubicación</th>'}
       <th>Descripción</th><th>Estatus</th><th>Pendiente</th>
-      ${compacta ? '' : '<th>Inicio</th><th>Entrega cot.</th>'}
-      <th class="sortable" data-sort="entrega">Entrega</th><th>Responsable</th>
+      ${compacta ? '<th class="sortable" data-sort="entrega">Entrega</th>' : ''}<th>Responsable</th>
       ${compacta ? '' : '<th></th>'}${esAdmin() ? '<th></th>' : ''}
     </tr></thead>
     <tbody>${filas}</tbody></table></div>`;

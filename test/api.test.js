@@ -148,3 +148,17 @@ test('un trabajo puede tener varios estatus a la vez', async () => {
   assert.ok(!(await pedir('/trabajos?estatus=activos')).datos.some((x) => x.id === t.datos.id));
   assert.strictEqual((await pedir(`/trabajos/${t.datos.id}`, { method: 'PATCH', body: { estatus: 'render,otro' } })).status, 400);
 });
+
+test('control de trabajos conserva fechas y admite filtro inclusivo de registro', async () => {
+  const a = await pedir('/trabajos', { method: 'POST', body: { cliente: 'Fechas visibles', estatus: 'por_cotizar', fecha_inicio: '2000-01-02', fecha_cotizacion: '2000-01-01', fecha_entrega: '2000-01-03' } });
+  assert.strictEqual(a.status, 201);
+  const dia = a.datos.creado_en.slice(0, 10);
+  const r = await pedir('/trabajos?q=Fechas%20visibles&campo_fecha=creado_en&desde=' + dia + '&hasta=' + dia);
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.datos.length, 1);
+  assert.strictEqual(r.datos[0].fecha_inicio, '2000-01-02');
+  assert.strictEqual(r.datos[0].seguimiento_fechas.fecha_cotizacion.tipo, 'late');
+  assert.strictEqual(r.datos[0].seguimiento_fechas.fecha_entrega.tipo, 'late');
+  const antiguo = await pedir('/trabajos?q=Fechas%20visibles&campo_fecha=creado_en&hasta=2000-01-01');
+  assert.strictEqual(antiguo.datos.length, 0);
+});
