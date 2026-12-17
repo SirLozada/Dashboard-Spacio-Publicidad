@@ -35,7 +35,10 @@ test('tabla normal muestra las fechas sin cambiar la vista compacta ni las accio
   t.seguimiento_fechas = seguimientoTrabajo(t, h);
   const html = tablaTrabajos([t]);
   for (const s of ['SP-0001', '01/12/2026', '12/12/2026', '14/12/2026', '29/12/2026', '3 días de atraso', 'En plazo', 'data-borrar-trabajo', 'data-estatus-de', 'data-sort="entrega"']) assert.ok(html.includes(s), s);
-  assert.ok(html.indexOf('data-label="Fechas y cumplimiento"') < html.indexOf('data-label="Marca"'));
+  assert.ok(html.indexOf('data-label="Fechas y cumplimiento"') < html.indexOf('data-label="Trabajo"'));
+  assert.ok(html.includes('trabajos-lista'));
+  const completo = tablaTrabajos([{ ...t, marca: 'Marca ejemplo', tienda: 'Tienda ejemplo', ubicacion: 'Valencia', descripcion: 'Display ejemplo', proximo_pendiente: 'Corte', total_pendientes: 2 }]);
+  for (const s of ['Marca ejemplo', 'Tienda ejemplo', 'Valencia', 'Display ejemplo', 'Corte', '+1']) assert.ok(completo.includes(s), s);
   const compacto = tablaTrabajos([t], { compacta: true });
   assert.ok(!compacto.includes('Fechas y cumplimiento'));
   assert.ok(compacto.includes('data-label="Entrega"'));

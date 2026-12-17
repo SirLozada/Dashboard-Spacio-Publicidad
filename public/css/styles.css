@@ -710,17 +710,57 @@ table.data tr.cerrada td { color: var(--text-2); }
 .ocl-guia summary svg { width: 15px; height: 15px; }
 .ocl-guia ol { margin: 8px 0 4px; padding-left: 20px; display: grid; gap: 4px; }
 
-/* Fechas operativas visibles en la lista de trabajos (también en móvil). */
-.fecha-registro { display: block; color: var(--text-2); font-size: 11px; font-weight: 400; margin-top: 4px; white-space: normal; }
-.fechas-trabajo { display: grid; gap: 4px; min-width: 235px; }
-.fecha-trabajo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; text-align: left; font-size: 12px; }
-.fecha-nombre { min-width: 66px; color: var(--text-2); font-weight: 600; }
-.fecha-valor { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.fechas-trabajo .due { margin-left: 0; font-size: 11px; }
-.due.ok { color: #166534; background: #dcfce7; }
-.due.missing { color: var(--text-2); background: var(--surface-2); }
-.fecha-reclamo { color: var(--text-2); font-size: 11px; }
+/* Control de trabajos: agrupación visual sin alterar la tabla compacta. */
+table.data.trabajos-lista { font-size: 13px; }
+table.data.trabajos-lista th { padding: 13px 14px; letter-spacing: .025em; }
+table.data.trabajos-lista td { padding: 15px 14px; vertical-align: top; }
+table.data.trabajos-lista tbody tr:nth-child(even):not(.late) { background: var(--surface-2); }
+table.data.trabajos-lista tbody tr:hover { background: var(--primary-soft); }
+table.data.trabajos-lista tbody tr.late:hover { background: var(--danger-soft); }
+table.data.trabajos-lista td.num { vertical-align: top; min-width: 99px; color: var(--primary); }
+.trabajos-lista .fecha-registro { display: block; color: var(--text-2); font-size: 11px; font-weight: 400; margin-top: 7px; white-space: normal; line-height: 1.5; }
+.trabajo-col-cliente { min-width: 155px; }
+.trabajo-cliente { display: grid; gap: 5px; }
+.trabajo-cliente strong { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.trabajo-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; color: var(--text-2); font-size: 12px; overflow-wrap: anywhere; }
+.trabajo-meta > span:first-child { color: var(--text-2); font-size: 11px; font-weight: 600; }
+.trabajo-col-fechas { width: 1%; }
+.fechas-trabajo { display: grid; gap: 0; min-width: 276px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.fecha-trabajo { display: grid; grid-template-columns: 66px 78px minmax(0, 1fr); align-items: center; gap: 6px; min-height: 30px; padding: 5px 0; text-align: left; font-size: 12px; line-height: 1.3; }
+.fecha-trabajo + .fecha-trabajo { border-top: 1px solid var(--border); }
+.fecha-nombre { color: var(--text-2); font-weight: 500; }
+.fecha-valor { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; }
+.fecha-valor.fecha-vacia { color: var(--text-3); font-weight: 400; }
+.fecha-alerta { display: flex; justify-content: flex-end; align-items: center; min-width: 0; }
+.fechas-trabajo .due { margin: 0; font-size: 10.5px; padding: 3px 5px; gap: 3px; white-space: normal; line-height: 1.25; }
+.fechas-trabajo .due svg { width: 11px; height: 11px; }
+.fechas-trabajo .due.ok { color: #166534; background: #eef8f0; }
+.fechas-trabajo .due.missing { color: var(--text-2); background: var(--surface-2); }
+.fecha-reclamo { color: var(--text-2); font-size: 11px; border-top: 1px solid var(--border); padding: 6px 0; }
+.trabajo-col-descripcion { min-width: 160px; }
+.trabajo-descripcion { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.trabajo-titulo { font-size: 13px; font-weight: 550; }
+.trabajo-pendiente { display: grid; gap: 3px; color: var(--text-2); font-size: 12px; }
+.trabajo-pendiente > span:first-child { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.trabajos-lista .status-btn { padding: 0 4px 4px 0; max-width: 180px; }
+.trabajos-lista .status-btn .badge { white-space: normal; text-align: left; line-height: 1.3; font-size: 12px; }
+.trabajo-col-estatus { min-width: 128px; }
 @media (max-width: 720px) {
-  table.data.responsive td[data-label="Fechas y cumplimiento"] { flex-direction: column; align-items: stretch; }
-  table.data.responsive td[data-label="Fechas y cumplimiento"] .fechas-trabajo { min-width: 0; text-align: left; }
+  table.data.responsive.trabajos-lista tr { padding: 15px 16px; }
+  table.data.responsive.trabajos-lista td { padding: 8px 0; min-width: 0; width: 100%; }
+  table.data.responsive.trabajos-lista td.num { border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  table.data.responsive.trabajos-lista td.trabajo-col-cliente,
+  table.data.responsive.trabajos-lista td.trabajo-col-fechas,
+  table.data.responsive.trabajos-lista td.trabajo-col-descripcion { flex-direction: column; align-items: stretch; gap: 6px; }
+  table.data.responsive.trabajos-lista .trabajo-cliente,
+  table.data.responsive.trabajos-lista .trabajo-descripcion,
+  table.data.responsive.trabajos-lista .fechas-trabajo { text-align: left; }
+  .fechas-trabajo { min-width: 0; }
+  .fecha-trabajo { grid-template-columns: 62px 75px minmax(0, 1fr); }
+  .trabajos-lista .fecha-registro { margin-top: 2px; }
+}
+@media (max-width: 350px) {
+  .fecha-trabajo { grid-template-columns: 1fr 1fr; }
+  .fecha-alerta { grid-column: 1 / -1; justify-content: flex-start; }
+  .fecha-alerta:empty { display: none; }
 }
