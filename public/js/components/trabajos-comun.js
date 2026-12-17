@@ -28,7 +28,16 @@ function alertaFecha(a) {
 function fechasTrabajo(t) {
   const seguimiento = t.seguimiento_fechas || {};
   const lineas = [['Inicio', 'fecha_inicio'], ['Cotización', 'fecha_cotizacion'], ['Entrega', 'fecha_entrega']];
-  return `<div class="fechas-trabajo">${lineas.map(([label, campo]) => `<div class="fecha-trabajo"><span class="fecha-nombre">${label}</span><span class="fecha-valor">${esc(fecha(t[campo]) || 'Sin definir')}</span>${seguimiento[campo]?.tipo === 'missing' ? '' : alertaFecha(seguimiento[campo])}</div>`).join('')}${seguimiento.reclamo ? '<div class="fecha-reclamo">Reclamo: sin fecha específica de resolución</div>' : ''}</div>`;
+  return `<div class="fechas-trabajo">${lineas.map(([label, campo]) => `<div class="fecha-trabajo"><span class="fecha-nombre">${label}</span><span class="fecha-valor${t[campo] ? '' : ' fecha-vacia'}">${esc(fecha(t[campo]) || 'Sin definir')}</span><span class="fecha-alerta">${seguimiento[campo]?.tipo === 'missing' ? '' : alertaFecha(seguimiento[campo])}</span></div>`).join('')}${seguimiento.reclamo ? '<div class="fecha-reclamo">Reclamo: sin fecha específica de resolución</div>' : ''}</div>`;
+}
+
+function clienteTrabajo(t) {
+  const meta = [['Marca', t.marca], ['Tienda', t.tienda], ['Ubicación', t.ubicacion]].filter(([, valor]) => valor);
+  return `<div class="trabajo-cliente"><strong>${esc(t.cliente)}</strong>${meta.map(([label, valor]) => `<div class="trabajo-meta"><span>${label}</span><span>${esc(valor)}</span></div>`).join('')}</div>`;
+}
+
+function descripcionTrabajo(t) {
+  return `<div class="trabajo-descripcion"><div class="trabajo-titulo">${esc(t.descripcion) || 'Sin descripción'}</div>${t.proximo_pendiente ? `<div class="trabajo-pendiente"><span>Pendiente</span><span>${esc(t.proximo_pendiente)}${t.total_pendientes > 1 ? ` <span class="more">+${t.total_pendientes - 1}</span>` : ''}</span></div>` : ''}</div>`;
 }
 
 export function tablaTrabajos(lista, { compacta = false } = {}) {
@@ -38,14 +47,16 @@ export function tablaTrabajos(lista, { compacta = false } = {}) {
       const sit = situacion(t);
       return `<tr data-id="${t.id}" class="${sit || ''}">
         <td data-label="N°" class="num"><span>${numeroTrabajo(t.numero)}${compacta ? '' : `<small class="fecha-registro" title="Fecha de registro (UTC)">Registro: ${esc(fecha(t.creado_en) || 'Sin definir')}</small>`}</span></td>
-        <td data-label="Cliente"><strong>${esc(t.cliente)}</strong></td>
-        ${compacta ? '' : `<td data-label="Fechas y cumplimiento">${fechasTrabajo(t)}</td>`}
+        ${compacta ? `<td data-label="Cliente"><strong>${esc(t.cliente)}</strong></td>
         <td data-label="Marca">${esc(t.marca)}</td>
         <td data-label="Tienda">${esc(t.tienda)}</td>
-        ${compacta ? '' : `<td data-label="Ubicación" class="hide-sm">${esc(t.ubicacion)}</td>`}
         <td data-label="Descripción" class="truncate" title="${esc(t.descripcion)}">${esc(t.descripcion)}</td>
         <td data-label="Estatus" data-stop>${botonEstatus(t)}</td>
-        <td data-label="Pendiente" class="truncate" title="${esc(t.proximo_pendiente)}">${t.proximo_pendiente ? `${esc(t.proximo_pendiente)}${t.total_pendientes > 1 ? ` <span class="more">+${t.total_pendientes - 1}</span>` : ''}` : ''}</td>
+        <td data-label="Pendiente" class="truncate" title="${esc(t.proximo_pendiente)}">${t.proximo_pendiente ? `${esc(t.proximo_pendiente)}${t.total_pendientes > 1 ? ` <span class="more">+${t.total_pendientes - 1}</span>` : ''}` : ''}</td>` : `
+        <td data-label="Cliente" class="trabajo-col-cliente">${clienteTrabajo(t)}</td>
+        <td data-label="Fechas y cumplimiento" class="trabajo-col-fechas">${fechasTrabajo(t)}</td>
+        <td data-label="Trabajo" class="trabajo-col-descripcion">${descripcionTrabajo(t)}</td>
+        <td data-label="Estatus" class="trabajo-col-estatus" data-stop>${botonEstatus(t)}</td>` }
         ${compacta ? `<td data-label="Entrega" class="nowrap"><span>${fecha(t.fecha_entrega) || '<span class="muted">—</span>'}${etiquetaVencimiento(t)}</span></td>` : ''}
         <td data-label="Responsable">${esc(t.responsable)}</td>
         ${compacta ? '' : `<td data-label="" class="nowrap">${t.total_adjuntos ? `<span class="clip" title="Archivos adjuntos">${icon('clip')}${t.total_adjuntos}</span>` : ''}</td>`}
@@ -53,12 +64,9 @@ export function tablaTrabajos(lista, { compacta = false } = {}) {
       </tr>`;
     })
     .join('');
-  return `<div class="table-wrap"><table class="data responsive">
+  return `<div class="table-wrap"><table class="data responsive${compacta ? '' : ' trabajos-lista'}">
     <thead><tr>
-      <th>N°</th><th>Cliente</th>${compacta ? '' : '<th class="sortable" data-sort="entrega">Fechas y cumplimiento</th>'}<th>Marca</th><th>Tienda</th>
-      ${compacta ? '' : '<th>Ubicación</th>'}
-      <th>Descripción</th><th>Estatus</th><th>Pendiente</th>
-      ${compacta ? '<th class="sortable" data-sort="entrega">Entrega</th>' : ''}<th>Responsable</th>
+      <th>N°</th>${compacta ? '<th>Cliente</th><th>Marca</th><th>Tienda</th><th>Descripción</th><th>Estatus</th><th>Pendiente</th><th class="sortable" data-sort="entrega">Entrega</th>' : '<th>Cliente / ubicación</th><th class="sortable" data-sort="entrega">Fechas y cumplimiento</th><th>Trabajo / pendiente</th><th>Estatus</th>'}<th>Responsable</th>
       ${compacta ? '' : '<th></th>'}${esAdmin() ? '<th></th>' : ''}
     </tr></thead>
     <tbody>${filas}</tbody></table></div>`;
