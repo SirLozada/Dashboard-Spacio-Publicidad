@@ -1,6 +1,5 @@
 // Compromisos de los proyectos calculados a partir de las fechas que ya tiene
 // cada trabajo (no se guardan aparte). Los usan la agenda de trabajos y «Mi día».
-const { db } = require('../db');
 const config = require('../config');
 const estatus = require('./estatus');
 const { hoy, sumarDias, likeParam } = require('./util');
@@ -50,6 +49,7 @@ function deTrabajo(t, h = hoy()) {
 // filtros: { desde, hasta, cliente, marca, estatus, responsable }
 // Sin "desde" se incluyen todos los atrasados hasta "hasta".
 async function listar({ desde = null, hasta, cliente, marca, estatus: est, responsable } = {}) {
+  const { db } = require('../db');
   const where = [`NOT ${estatus.sqlContiene('t.estatus', config.ESTATUS_CERRADOS)}`];
   const params = [];
   if (cliente) {
@@ -80,4 +80,29 @@ async function listar({ desde = null, hasta, cliente, marca, estatus: est, respo
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.trabajo.codigo.localeCompare(b.trabajo.codigo));
 }
 
-module.exports = { TIPOS, deTrabajo, listar };
+// Seguimiento visual del listado: preserva la lógica de compromisos de la agenda.
+function seguimientoTrabajo(t, h = hoy()) {
+  const cerrado = tiene(t, ...config.ESTATUS_CERRADOS);
+  const instalado = tiene(t, 'instalado');
+  const reclamo = tiene(t, 'reclamo');
+  const porCotizar = tiene(t, 'por_cotizar', 'render');
+  const porIniciar = tiene(t, 'aprobado') && !tiene(t, 'produccion', 'instalado', 'reclamo');
+  const estado = {};
+  if (cerrado) return estado;
+  const campos = { cotizacion: 'fecha_cotizacion', inicio: 'fecha_inicio', produccion: 'fecha_entrega', entrega: 'fecha_entrega', reclamo: 'fecha_entrega' };
+  for (const c of deTrabajo(t, h)) {
+    // Un inicio tentativo anterior a hoy no constituye un atraso si no está aprobado.
+    if (!c.vencido && c.fecha < h) continue;
+    const dias = Math.round((Date.parse(c.fecha + 'T00:00:00Z') - Date.parse(h + 'T00:00:00Z')) / 86400000);
+    if (!Number.isFinite(dias)) continue;
+    estado[campos[c.tipo]] = { tipo: c.vencido ? 'late' : c.proximo ? 'soon' : 'ok', dias };
+  }
+  if (porCotizar && !t.fecha_cotizacion) estado.fecha_cotizacion = { tipo: 'missing' };
+  if (porIniciar && !t.fecha_inicio) estado.fecha_inicio = { tipo: 'missing' };
+  if (!instalado && !t.fecha_entrega && tiene(t, 'produccion', 'aprobado')) estado.fecha_entrega = { tipo: 'missing' };
+  // No confundir la entrega original con una fecha independiente de resolución.
+  if (reclamo) estado.reclamo = { tipo: 'missing' };
+  return estado;
+}
+
+module.exports = { TIPOS, deTrabajo, listar, seguimientoTrabajo };

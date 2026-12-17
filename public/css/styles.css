@@ -709,3 +709,18 @@ table.data tr.cerrada td { color: var(--text-2); }
 .ocl-guia summary { cursor: pointer; font-weight: 600; color: var(--primary); display: flex; align-items: center; gap: 6px; }
 .ocl-guia summary svg { width: 15px; height: 15px; }
 .ocl-guia ol { margin: 8px 0 4px; padding-left: 20px; display: grid; gap: 4px; }
+
+/* Fechas operativas visibles en la lista de trabajos (también en móvil). */
+.fecha-registro { display: block; color: var(--text-2); font-size: 11px; font-weight: 400; margin-top: 4px; white-space: normal; }
+.fechas-trabajo { display: grid; gap: 4px; min-width: 235px; }
+.fecha-trabajo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; text-align: left; font-size: 12px; }
+.fecha-nombre { min-width: 66px; color: var(--text-2); font-weight: 600; }
+.fecha-valor { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fechas-trabajo .due { margin-left: 0; font-size: 11px; }
+.due.ok { color: #166534; background: #dcfce7; }
+.due.missing { color: var(--text-2); background: var(--surface-2); }
+.fecha-reclamo { color: var(--text-2); font-size: 11px; }
+@media (max-width: 720px) {
+  table.data.responsive td[data-label="Fechas y cumplimiento"] { flex-direction: column; align-items: stretch; }
+  table.data.responsive td[data-label="Fechas y cumplimiento"] .fechas-trabajo { min-width: 0; text-align: left; }
+}

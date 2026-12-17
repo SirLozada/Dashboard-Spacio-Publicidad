@@ -125,6 +125,7 @@ export default {
             <option value="fecha_entrega">Entrega del trabajo</option>
             <option value="fecha_cotizacion">Entrega de cotización</option>
             <option value="fecha_inicio">Inicio</option>
+            <option value="creado_en">Registro (UTC)</option>
           </select>
         </div>
         <div class="toolbar-group">
@@ -132,8 +133,8 @@ export default {
           <input type="date" name="hasta" aria-label="Hasta" value="${esc(f.hasta)}">
         </div>
         <div class="toolbar-group">
-          <button type="button" class="chip" data-alerta="atrasados">${icon('alert')}Atrasados</button>
-          <button type="button" class="chip warn" data-alerta="proximos">${icon('clock')}Próximos</button>
+          <button type="button" class="chip" data-alerta="atrasados" title="Trabajos con entrega atrasada">${icon('alert')}Entregas atrasadas</button>
+          <button type="button" class="chip warn" data-alerta="proximos" title="Trabajos con entrega próxima">${icon('clock')}Entregas próximas</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-limpiar">Limpiar filtros</button>
         </div>
         <span class="spacer"></span>
@@ -165,7 +166,7 @@ export default {
       $('#contador').textContent = `${lista.length} ${lista.length === 1 ? 'trabajo' : 'trabajos'}`;
       $('#tabla').innerHTML = tablaTrabajos(lista);
       const th = $('th[data-sort=entrega]');
-      if (th) th.innerHTML = `Entrega ${f.orden === 'entrega_asc' ? '▲' : f.orden === 'entrega_desc' ? '▼' : '↕'}`;
+      if (th) th.innerHTML = `Fechas y cumplimiento ${f.orden === 'entrega_asc' ? '▲' : f.orden === 'entrega_desc' ? '▼' : '↕'}`;
     }
 
     const cargarDiferido = debounce(cargar, 250);
